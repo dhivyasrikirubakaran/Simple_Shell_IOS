@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dhivya Shell</title>
+<style>
+  body {
+    margin: 0;
+    font-family: 'Courier New', monospace;
+    background-color: #000;
+    color: #0f0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  #terminal {
+    width: 90%;
+    max-width: 650px;
+    height: 85%;
+    background: #111;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 0 20px #0f0a;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #header {
+    color: #0f0;
+    font-weight: bold;
+    margin-bottom: 10px;
+  }
+  #output {
+    flex: 1;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  #input-line {
+    display: flex;
+  }
+  #prompt {
+    margin-right: 5px;
+  }
+  #command {
+    background: transparent;
+    border: none;
+    color: #0f0;
+    flex: 1;
+    outline: none;
+    font-family: inherit;
+    font-size: 1rem;
+  }
+</style>
+</head>
+<body>
+<div id="terminal">
+  <div id="header">Dhivya Shell 💻</div>
+  <div id="output"></div>
+  <div id="input-line">
+    <div id="prompt">&gt;</div>
+    <input type="text" id="command" autofocus />
+  </div>
+</div>
+
+<script>
+const output = document.getElementById('output');
+const commandInput = document.getElementById('command');
+
+const username = "dhivya_user";
+let currentDir = "/home/dhivya";
+
+const files = {
+  "/home/dhivya": ["Projects", "Photos", "Music"],
+  "/home/dhivya/Projects": ["ShellApp", "Website"],
+};
+
+const commands = {
+  help: () => "Commands: help, clear, date, time, day, echo, whoami, pwd, ls, cd, exit",
+  
+  clear: () => { output.innerHTML = ""; return ""; },
+
+  date: () => new Date().toLocaleDateString(),
+
+  time: () => new Date().toLocaleTimeString(),
+
+  day: () => new Date().toLocaleDateString('en-US', { weekday: 'long' }),
+
+  echo: args => args.join(" "),
+
+  whoami: () => username,
+
+  pwd: () => currentDir,
+
+  ls: () => (files[currentDir] || []).join("  ") || "Empty",
+
+  cd: args => {
+    const target = args[0];
+    if(!target) return "Enter folder name";
+    const newPath = currentDir + "/" + target;
+    if(files[newPath]) {
+      currentDir = newPath;
+      return "Moved to " + currentDir;
+    } else {
+      return "Folder not found";
+    }
+  },
+
+  about: () => "This is Dhivya Shell - a browser-based command line simulator.",
+
+  greet: () => "Hello Dhivya 👋 Welcome back!",
+
+  calc: args => {
+    try {
+      return eval(args.join(" "));
+    } catch {
+      return "Invalid calculation";
+    }
+  },
+
+  exit: () => {
+    appendOutput("Session terminated");
+    commandInput.disabled = true;
+    return "";
+  }
+};
+
+let history = [];
+let historyIndex = -1;
+
+function appendOutput(text) {
+  if(text) output.innerHTML += text + "\n";
+  output.scrollTop = output.scrollHeight;
+}
+
+commandInput.addEventListener("keydown", e => {
+  if(e.key === "Enter") {
+    const input = commandInput.value.trim();
+    appendOutput("> " + input);
+    history.push(input);
+    historyIndex = history.length;
+    
+    const [cmd, ...args] = input.split(" ");
+    if(commands[cmd]) {
+      const result = commands[cmd](args);
+      appendOutput(result);
+    } else {
+      appendOutput("Command not found");
+    }
+    commandInput.value = "";
+  } else if(e.key === "ArrowUp") {
+    if(historyIndex > 0) historyIndex--;
+    commandInput.value = history[historyIndex] || "";
+  } else if(e.key === "ArrowDown") {
+    if(historyIndex < history.length - 1) historyIndex++;
+    else historyIndex = history.length;
+    commandInput.value = history[historyIndex] || "";
+  }
+});
+</script>
+</body>
+</html>
